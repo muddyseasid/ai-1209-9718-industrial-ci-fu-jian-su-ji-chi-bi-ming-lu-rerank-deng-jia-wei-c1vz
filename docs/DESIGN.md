@@ -11,6 +11,7 @@
 5. `torque_drift_gate`: Validates parity divergence thresholds, quarantines catalog shards exhibiting anomalous torque/backlash spikes, downweights legitimate high-ratio precision long-tail SKUs instead of dropping them, and checks active policy state.
 6. `reducer_ckpt_wal`: Persists ranking policy versions, checkpoints, batch commits, and audit trails in SQLite WAL mode with `BEGIN IMMEDIATE` optimistic revision locks, payload-digest idempotency, policy rollbacks, and late-batch retraction cascades.
 7. `gear_parity_probe`: Verifies equivalence across single-item, micro-batch, full-batch, permuted-order, and shard-split-merge modes, replays fault conditions, and profiles `O(N)` scaling with `tracemalloc`.
+8. `gear_fragment_session`: Maintains thread-safe fragment assembly sessions. Each fragment is parsed, content-fingerprinted with a streaming SHA-256, and stored once per canonical slot/fragment id; the system `RefreshPlanner` decides `WAIT`/`PREVIEW`/`COMMIT` from slot coverage and usable-pair gates. On completion the store produces the canonical slot-ordered pair set (with cross-fragment canonical-key dedup and empty-slot reporting), and the coordinator commits it through stage 1–6 exactly as a whole batch. Provisional previews are read-only rankings at the latest checkpoint. Rollback calls `invalidate_all` under the coordinator lock so outstanding sessions fail immediately with `StalePolicyError`.
 
 ## Dependency DAG
 

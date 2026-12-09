@@ -39,6 +39,24 @@ def build_parser() -> argparse.ArgumentParser:
     )
     replay_p.add_argument("--seed", type=int, default=19)
 
+    frag_replay_p = sub.add_parser(
+        "fragment-replay",
+        aliases=["frag-replay"],
+        help="Replay fragmented upload parity, resend idempotency, and rollback invalidation",
+    )
+    frag_replay_p.add_argument("--seed", type=int, default=23)
+    frag_replay_p.add_argument("--parity-items", type=int, default=120)
+    frag_replay_p.add_argument("--bench-items", type=int, default=1000)
+
+    frag_bench_p = sub.add_parser(
+        "fragment-bench",
+        help="Compare fragment reassembly throughput and peak memory against whole batch",
+    )
+    frag_bench_p.add_argument("--items", type=int, default=1500)
+    frag_bench_p.add_argument("--fragment-count", type=int, default=10)
+    frag_bench_p.add_argument("--batch-size", type=int, default=50)
+    frag_bench_p.add_argument("--seed", type=int, default=11)
+
     serve_p = sub.add_parser("serve", help="Start HTTP API server")
     serve_p.add_argument("--host", default="0.0.0.0")
     serve_p.add_argument("--port", type=int, default=8000)
@@ -76,6 +94,29 @@ def main(argv: Sequence[str] | None = None) -> int:
         report = run_fault_replay(seed=args.seed)
         print(json.dumps(asdict(report), indent=2, ensure_ascii=False))
         return 0 if report.all_passed else 1
+
+    if args.command in ("fragment-replay", "frag-replay"):
+        from servo_ratio_rank.gear_fragment_session.replay import run_fragment_assembly_replay
+
+        report = run_fragment_assembly_replay(
+            seed=args.seed,
+            parity_items=args.parity_items,
+            bench_items=args.bench_items,
+        )
+        print(json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        return 0 if report.all_passed else 1
+
+    if args.command == "fragment-bench":
+        from servo_ratio_rank.gear_fragment_session.replay import run_fragment_bench
+
+        metrics = run_fragment_bench(
+            items=args.items,
+            fragment_count=args.fragment_count,
+            batch_size=args.batch_size,
+            seed=args.seed,
+        )
+        print(json.dumps(metrics.to_dict(), indent=2, ensure_ascii=False))
+        return 0 if metrics.passed else 1
 
     if args.command == "serve":
         coord = ServoRankCoordinator(db_path=args.db)
