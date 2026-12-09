@@ -1,0 +1,30 @@
+{
+  "default_policy_version": "v1.0-baseline",
+  "feature_dim": 6,
+  "window": {
+    "late_grace_ms": 2500,
+    "max_batch_size": 512
+  },
+  "normalization": {
+    "min_scale_floor": 1e-8,
+    "max_abs_feature": 10000000000000.0,
+    "z_clip": 20.0,
+    "sentinels": [-9999.0, -999.0, -999.9, 1e30, -1e30]
+  },
+  "ranking": {
+    "l2_reg": 0.0001,
+    "base_lr": 0.06,
+    "decay_rate": 0.96,
+    "clip_norm": 4.0,
+    "min_lr": 0.0001
+  },
+  "drift_gate": {
+    "max_parity_drift": 1e-8,
+    "torque_spike_nm": 4500.0,
+    "backlash_spike_arcmin": 45.0,
+    "residual_z_quarantine": 5.5,
+    "long_tail_ratio_min": 40.0,
+    "tail_downweight": 0.65,
+    "max_quarantine_ratio": 0.35
+  }
+}
